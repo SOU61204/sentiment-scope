@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentimentScope</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root[data-theme="dark"] {
+    --bg-primary: #0a0f14;
+    --bg-secondary: #111820;
+    --bg-card: #151e28;
+    --bg-input: #0d1520;
+    --border: #1e3a4a;
+    --accent: #2dd4bf;
+    --accent-dark: #0f9b8a;
+    --accent-glow: rgba(45, 212, 191, 0.15);
+    --accent-btn: linear-gradient(135deg, #2dd4bf, #0891b2);
+    --text-primary: #e2f4f1;
+    --text-secondary: #7fb5c0;
+    --text-muted: #4a7a88;
+    --result-bg: #0d1e2a;
+    --result-border: #2dd4bf;
+    --separator: #1e3a4a;
+    --bullet: #2dd4bf;
+    --toggle-bg: #1e3a4a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --card-shadow: 0 4px 24px rgba(45,212,191,0.08);
+  }
+
+  :root[data-theme="light"] {
+    --bg-primary: #f0faf9;
+    --bg-secondary: #e6f7f5;
+    --bg-card: #ffffff;
+    --bg-input: #f8fffe;
+    --border: #9fd8d0;
+    --accent: #0f9b8a;
+    --accent-dark: #0a7060;
+    --accent-glow: rgba(15, 155, 138, 0.1);
+    --accent-btn: linear-gradient(135deg, #0f9b8a, #0369a1);
+    --text-primary: #0a2a27;
+    --text-secondary: #196b60;
+    --text-muted: #4a9089;
+    --result-bg: #e6f7f5;
+    --result-border: #0f9b8a;
+    --separator: #9fd8d0;
+    --bullet: #0f9b8a;
+    --toggle-bg: #9fd8d0;
+    --shadow: 0 8px 32px rgba(0,0,0,0.1);
+    --card-shadow: 0 4px 24px rgba(15,155,138,0.12);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Subtle background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 20% 10%, var(--accent-glow), transparent),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(8, 145, 178, 0.08), transparent);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Toggle */
+  .toggle-wrapper {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toggle-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .toggle-btn {
+    width: 52px;
+    height: 28px;
+    background: var(--toggle-bg);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  [data-theme="light"] .toggle-btn::after {
+    transform: translateX(24px);
+  }
+
+  .icon {
+    font-size: 16px;
+    user-select: none;
+  }
+
+  /* Main layout */
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    text-shadow: 0 0 40px var(--accent-glow);
+  }
+
+  .header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 300;
+    letter-spacing: 0.08em;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--separator), transparent);
+    margin: 32px 0;
+  }
+
+  /* Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 24px;
+  }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: 0.04em;
+    margin-bottom: 14px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text-primary);
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  textarea::placeholder {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  /* Button */
+  .analyze-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent-btn);
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .analyze-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.08);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .analyze-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(45,212,191,0.3);
+  }
+
+  .analyze-btn:hover::before { opacity: 1; }
+
+  .analyze-btn:active {
+    transform: translateY(0);
+  }
+
+  .analyze-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result box */
+  .result-box {
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--result-border);
+    border-radius: 12px;
+    padding: 28px;
+    text-align: center;
+    margin-top: 24px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .result-sentiment {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+
+  .result-sentiment .sep {
+    color: var(--text-muted);
+    margin: 0 6px;
+    font-weight: 300;
+  }
+
+  .result-confidence {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .result-detail {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-top: 8px;
+    max-width: 480px;
+    text-align: center;
+  }
+
+  .placeholder-result {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  /* Sentiment badges */
+  .badge-positive { color: #34d399; }
+  .badge-negative { color: #f87171; }
+  .badge-neutral  { color: #94a3b8; }
+  .badge-mixed    { color: var(--accent); }
+
+  /* Info section */
+  .info-section {
+    margin-top: 40px;
+  }
+
+  .info-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+  }
+
+  .info-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .info-list li {
+    font-size: 14px;
+    color: var(--text-secondary);
+    padding-left: 20px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .info-list li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    color: var(--bullet);
+    font-size: 7px;
+    top: 5px;
+  }
+
+  /* Error state */
+  .error-box {
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #f87171;
+    margin-top: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- Theme Toggle -->
+<div class="toggle-wrapper">
+  <span class="icon">☀️</span>
+  <button class="toggle-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle dark/light mode"></button>
+  <span class="icon">🌙</span>
+</div>
+
+<div class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <h1>SentimentScope</h1>
+    <p>AI-Powered Sentiment Intelligence for Product Reviews</p>
+  </header>
+
+  <div class="divider"></div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="section-label">Analyze a Product Review</div>
+    <textarea id="reviewInput" placeholder="Type or paste a product review here… e.g. 'The battery life is great but the camera is disappointing.'"></textarea>
+    <div class="error-box" id="errorBox">⚠️ Please enter a review before analyzing.</div>
+  </div>
+
+  <!-- Button -->
+  <button class="analyze-btn" id="analyzeBtn">Analyze Sentiment</button>
+
+  <!-- Result -->
+  <div class="result-box" id="resultBox">
+    <p class="placeholder-result">Your sentiment analysis will appear here…</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Info Section -->
+  <div class="info-section">
+    <div class="info-title">What You Can Do Here</div>
+    <ul class="info-list">
+      <li>Analyze customer reviews instantly</li>
+      <li>Identify positive and negative opinions</li>
+      <li>Detect mixed sentiments in a single review</li>
+      <li>Gain clarity from raw feedback</li>
+      <li>Understand confidence levels behind each analysis</li>
+      <li>Use AI to decode nuanced product opinions</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  // Theme toggle
+  const toggle = document.getElementById('themeToggle');
+  const html = document.documentElement;
+
+  toggle.addEventListener('click', () => {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  });
+
+  // Analyze
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const reviewInput = document.getElementById('reviewInput');
+  const resultBox = document.getElementById('resultBox');
+  const errorBox = document.getElementById('errorBox');
+
+  analyzeBtn.addEventListener('click', async () => {
+    const text = reviewInput.value.trim();
+    errorBox.style.display = 'none';
+
+    if (!text) {
+      errorBox.style.display = 'block';
+      reviewInput.focus();
+      return;
+    }
+
+    // Loading state
+    analyzeBtn.disabled = true;
+    analyzeBtn.innerHTML = '<span class="spinner"></span>Analyzing…';
+    resultBox.innerHTML = '<p class="placeholder-result">Processing your review…</p>';
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: `Analyze the sentiment of this product review and respond ONLY with a JSON object (no markdown, no explanation):
+{
+  "overall": "Positive" | "Negative" | "Neutral" | "Mixed",
+  "aspects": ["aspect1 (Positive/Negative/Neutral)", ...],
+  "confidence": "High" | "Medium" | "Low",
+  "summary": "One sentence insight about the review."
+}
+
+Review: "${text}"`
+          }]
+        })
+      });
+
+      const data = await response.json();
+      const raw = data.content.map(b => b.text || '').join('');
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+
+      // Render result
+      const sentimentClass = {
+        'Positive': 'badge-positive',
+        'Negative': 'badge-negative',
+        'Neutral':  'badge-neutral',
+        'Mixed':    'badge-mixed'
+      }[result.overall] || '';
+
+      const aspectsHtml = result.aspects && result.aspects.length
+        ? `<div class="result-detail">${result.aspects.join(' &nbsp;·&nbsp; ')}</div>`
+        : '';
+
+      resultBox.innerHTML = `
+        <div class="result-label">Sentiment Analysis</div>
+        <div class="result-sentiment ${sentimentClass}">${result.overall}</div>
+        <div class="result-confidence">Confidence: ${result.confidence}</div>
+        ${aspectsHtml}
+        <div class="result-detail">${result.summary}</div>
+      `;
+
+    } catch (err) {
+      resultBox.innerHTML = `
+        <div class="result-label">Error</div>
+        <div class="result-detail" style="color: #f87171;">
+          Unable to analyze at the moment. Please try again.
+        </div>
+      `;
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.innerHTML = 'Analyze Sentiment';
+    }
+  });
+
+  // Allow Enter+Ctrl or Cmd+Enter to submit
+  reviewInput.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      analyzeBtn.click();
+    }
+  });
+</script>
+</body>
+
+</html>
